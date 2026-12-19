@@ -94,27 +94,27 @@ fn response_framing(request_method : Bytes?, resp : Response) -> Framing {
 /// It performs no I/O: feed received bytes with `receive_data`, pull parsed
 /// events with `next_event`, and turn your own events into bytes with
 /// `send`.
-pub struct Connection {
-  priv our_role : Role
-  priv their_role : Role
-  priv max_incomplete_event_size : Int32
-  priv cstate : ConnectionState
+struct Connection {
+  our_role : Role
+  their_role : Role
+  max_incomplete_event_size : Int32
+  cstate : ConnectionState
   // Reader for their messages, and writer for our message bodies, given the
   // current states
-  priv mut body_writer : BodyWriter?
-  priv mut reader : Reader?
+  mut body_writer : BodyWriter?
+  mut reader : Reader?
   // Holds any unprocessed received data
-  priv receive_buffer : ReceiveBuffer
+  receive_buffer : ReceiveBuffer
   // If this is true, then it indicates that the incoming connection was
   // closed *after* the end of whatever's in receive_buffer
-  priv mut receive_buffer_closed : Bool
+  mut receive_buffer_closed : Bool
   // Only used to interpret framing headers for figuring out how to
   // read/write response bodies. their_http_version is also public.
-  priv mut their_http_version : Bytes?
-  priv mut request_method : Bytes?
+  mut their_http_version : Bytes?
+  mut request_method : Bytes?
   // This is pure flow-control and doesn't at all affect the set of legal
   // transitions, so no need to bother ConnectionState with it
-  priv mut client_is_waiting_for_100_continue : Bool
+  mut client_is_waiting_for_100_continue : Bool
 }
 
 ///|
