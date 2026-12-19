@@ -12,14 +12,14 @@ let content_length_max_digits = 20
 /// A list-like collection of headers. Iterating yields
 /// `(lowercased_name, value)` pairs; `raw_items` yields the names with their
 /// original casing.
-pub struct Headers {
-  priv full_items : Array[(Bytes, Bytes, Bytes)]
+struct Headers {
+  full_items : Array[(Bytes, Bytes, Bytes)]
   // Framing facts established during validation, so that body framing never
   // has to re-parse (or re-check) the headers.
   /// `Transfer-Encoding: chunked` is present (the only coding we accept).
-  priv chunked : Bool
+  chunked : Bool
   /// The (deduplicated) Content-Length, with the digits as written.
-  priv content_length : (Int64, Bytes)?
+  content_length : (Int64, Bytes)?
 }
 
 ///|

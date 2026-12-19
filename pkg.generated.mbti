@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "bobzhang/h11"
 
 import {
@@ -33,9 +33,7 @@ pub fn RuntimeError::to_string(Self) -> String
 pub impl Show for RuntimeError
 
 // Types and methods
-pub struct Connection {
-  // private fields
-}
+type Connection
 pub fn Connection::client_is_waiting_for_100_continue(Self) -> Bool
 pub fn Connection::new(Role, max_incomplete_event_size? : Int32) -> Self
 pub fn Connection::next_event(Self) -> NextEvent raise ProtocolError
@@ -79,9 +77,7 @@ pub(all) enum Event {
   ConnectionClosed
 }
 
-pub struct Headers {
-  // private fields
-}
+type Headers
 #alias("_[_]")
 pub fn Headers::at(Self, Int32) -> (Bytes, Bytes)
 pub fn Headers::empty() -> Self

@@ -5,6 +5,6 @@ version = "0.0.0"
 preferred_target = "native"
 
 import {
-  "bobzhang/h11@0.1.3",
-  "moonbitlang/x@0.5.9",
+  "bobzhang/h11@0.1.4",
+  "moonbitlang/x@0.5.10",
 }
