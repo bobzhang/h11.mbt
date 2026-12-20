@@ -338,7 +338,7 @@ exceeding it raises `RemoteProtocolError` with a 431 hint.
 
 | Python | MoonBit |
 | --- | --- |
-| `h11.Connection(our_role=h11.CLIENT)` | `@h11.Connection::new(Client)` |
+| `h11.Connection(our_role=h11.CLIENT)` | `@h11.Connection(Client)` |
 | `conn.next_event()` → event, `h11.NEED_DATA`, `h11.PAUSED` | `conn.next_event()` → `Event(e)`, `NeedData`, `Paused` |
 | `conn.send(event)` → `bytes` or `None` | `conn.send(event)` → `Some(bytes)` or `None` |
 | `conn.states`, `conn.our_state`, `conn.their_state` | `conn.states()`, `conn.our_state()`, `conn.their_state()` |
