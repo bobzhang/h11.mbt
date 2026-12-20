@@ -308,7 +308,7 @@ fn main {
       continue
     }
     let role : @h11.Role = if line.has_prefix("C") { Client } else { Server }
-    let variant = line.code_unit_at(1).to_int() - '0'.to_int()
+    let variant = line[1].to_int() - '0'.to_int()
     let rest = line[3:]
     let chunks = if rest.is_empty() {
       []
