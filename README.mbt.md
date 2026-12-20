@@ -39,8 +39,8 @@ A client and a server talking to each other entirely in memory:
 ```mbt check
 ///|
 test "quick start: one request/response cycle" {
-  let client = @h11.Connection::new(Client)
-  let server = @h11.Connection::new(Server)
+  let client = @h11.Connection(Client)
+  let server = @h11.Connection(Server)
 
   // The client turns events into bytes...
   let request = @h11.Request::new(method_=b"GET", target=b"/hello", headers=[
@@ -124,7 +124,7 @@ list of chunks that arrive one by one:
 /// Handle one connection whose incoming bytes arrive as `chunks`, returning
 /// everything the server wrote.
 fn serve(chunks : Array[Bytes]) -> Bytes raise {
-  let conn = @h11.Connection::new(Server)
+  let conn = @h11.Connection(Server)
   let out = @buffer.Buffer()
   let mut next_chunk = 0
   for ;; {
@@ -198,7 +198,7 @@ responses automatically when it is required.
 ```mbt check
 ///|
 test "HTTP/1.0 peers get close-delimited bodies" {
-  let server = @h11.Connection::new(Server)
+  let server = @h11.Connection(Server)
   server.receive_data(b"GET / HTTP/1.0\r\n\r\n")
   guard server.next_event() is Event(Request(_)) else { fail("no request") }
   guard server.next_event() is Event(EndOfMessage(_)) else { fail("no EOM") }
@@ -222,14 +222,14 @@ original casing, which is also what goes on the wire.
 ```mbt check
 ///|
 test "headers keep their casing on the wire" {
-  let headers = @h11.Headers::new([
+  let headers = @h11.Headers([
     (b"Content-Type", b"text/html"),
     (b"X-Custom", b"1"),
   ])
   assert_eq(headers[0], (b"content-type", b"text/html"))
   assert_eq(headers.raw_items()[1], (b"X-Custom", b"1"))
   // Comma-separated headers can be read case-insensitively:
-  let h = @h11.Headers::new([(b"Connection", b"Keep-Alive, Upgrade")])
+  let h = @h11.Headers([(b"Connection", b"Keep-Alive, Upgrade")])
   assert_eq(@h11.get_comma_header(h, b"connection"), [b"keep-alive", b"upgrade"])
 }
 ```
@@ -239,7 +239,7 @@ test "headers keep their casing on the wire" {
 ```mbt check
 ///|
 test "100-continue" {
-  let server = @h11.Connection::new(Server)
+  let server = @h11.Connection(Server)
   server.receive_data(
     b"POST /upload HTTP/1.1\r\nHost: x\r\nContent-Length: 4\r\nExpect: 100-continue\r\n\r\n",
   )
@@ -267,7 +267,7 @@ protocol (e.g. WebSocket).
 ```mbt check
 ///|
 test "upgrading to another protocol" {
-  let server = @h11.Connection::new(Server)
+  let server = @h11.Connection(Server)
   server.receive_data(
     b"GET /chat HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n\x81\x05hello",
   )
@@ -304,7 +304,7 @@ test "upgrading to another protocol" {
 ```mbt check
 ///|
 test "errors carry a suggested status code" {
-  let server = @h11.Connection::new(Server)
+  let server = @h11.Connection(Server)
   server.receive_data(
     b"GET / HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: gzip\r\n\r\n",
   )

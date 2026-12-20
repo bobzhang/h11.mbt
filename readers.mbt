@@ -79,13 +79,13 @@ fn reader_for_framing(framing : Framing) -> Reader {
       }
       ContentLength({ length, declared, remaining: length, })
     }
-    Chunked => Chunked(ChunkedReader::new())
+    Chunked => Chunked(ChunkedReader())
     Http10 => Http10
   }
 }
 
 ///|
-fn ChunkedReader::new() -> ChunkedReader {
+fn ChunkedReader::ChunkedReader() -> ChunkedReader {
   { phase: ChunkHeader, }
 }
 

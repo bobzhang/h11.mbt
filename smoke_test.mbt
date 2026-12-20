@@ -1,6 +1,6 @@
 ///|
 test "basic request/response round trip" {
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   let wire = p.send(Client, [
     req(b"GET", b"/", [(b"Host", b"example.com")]),
     eom(),

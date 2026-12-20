@@ -28,7 +28,7 @@ struct Headers {
 /// Header names must be tokens and values must be valid field values (no
 /// leading/trailing whitespace, NUL, CR or LF). `Content-Length` and
 /// `Transfer-Encoding` receive extra checks.
-pub fn Headers::new(
+pub fn Headers::Headers(
   items : ArrayView[(Bytes, Bytes)],
 ) -> Headers raise ProtocolError {
   normalize_and_validate(items, parsed=false)

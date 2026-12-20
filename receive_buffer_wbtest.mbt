@@ -18,7 +18,7 @@ fn opt_lines(lines : Array[Bytes]?) -> String {
 
 ///|
 test "receivebuffer" {
-  let b = ReceiveBuffer::new()
+  let b = ReceiveBuffer()
   assert_true(b.is_empty())
   assert_eq(b.length(), 0)
   assert_eq(b.to_bytes(), b"")
@@ -102,7 +102,7 @@ test "receivebuffer for invalid delimiter" {
     ],
   ]
   for data in cases {
-    let b = ReceiveBuffer::new()
+    let b = ReceiveBuffer()
     for line in data {
       b.append(line)
     }
@@ -120,7 +120,7 @@ test "receivebuffer for invalid delimiter" {
 ///|
 test "receivebuffer large incremental growth stays consistent" {
   // Exercise the compaction / growth paths of the ring buffer.
-  let b = ReceiveBuffer::new()
+  let b = ReceiveBuffer()
   let expected = @buffer.Buffer()
   for i in 0..<1000 {
     let chunk = Bytes::make(i % 37 + 1, (i % 251).to_byte())

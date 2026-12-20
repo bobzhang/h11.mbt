@@ -169,7 +169,7 @@ fn write_any_response_event(
 
 ///|
 fn makebuf(data : BytesView) -> ReceiveBuffer {
-  let buf = ReceiveBuffer::new()
+  let buf = ReceiveBuffer()
   buf.append(data)
   buf
 }
@@ -181,7 +181,7 @@ fn tr(reader : Reader, data : Bytes, expected : Event?) -> Unit raise {
   assert_eq(reader.read(buf), expected)
   assert_true(buf.is_empty())
   // Incrementally growing buffer
-  let buf = ReceiveBuffer::new()
+  let buf = ReceiveBuffer()
   for i in 0..<data.length() {
     assert_eq(reader.read(buf), None)
     buf.append(data[i:i + 1])
@@ -541,7 +541,7 @@ fn t_body_reader(
   // Incrementally growing buffer
   let reader = thunk()
   check_body_result(expected, () => {
-    let buf = ReceiveBuffer::new()
+    let buf = ReceiveBuffer()
     let events = []
     for i in 0..<data.length() {
       events.append(run_reader(reader, buf, false))
