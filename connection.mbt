@@ -124,7 +124,7 @@ struct Connection {
 /// to buffer of an incomplete event. In practice this mostly sets a limit on
 /// the maximum size of the request/response line + headers. If this is
 /// exceeded, then `next_event` will raise `RemoteProtocolError`.
-pub fn Connection::new(
+pub fn Connection::Connection(
   our_role : Role,
   max_incomplete_event_size~ : Int32 = DEFAULT_MAX_INCOMPLETE_EVENT_SIZE,
 ) -> Connection {
@@ -133,10 +133,10 @@ pub fn Connection::new(
     our_role,
     their_role,
     max_incomplete_event_size,
-    cstate: ConnectionState::new(),
+    cstate: ConnectionState(),
     body_writer: None,
     reader: reader_for_state(their_role, Idle),
-    receive_buffer: ReceiveBuffer::new(),
+    receive_buffer: ReceiveBuffer(),
     receive_buffer_closed: false,
     their_http_version: None,
     request_method: None,

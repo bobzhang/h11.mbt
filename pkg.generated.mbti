@@ -34,8 +34,8 @@ pub impl Show for RuntimeError
 
 // Types and methods
 type Connection
+pub fn Connection::Connection(Role, max_incomplete_event_size? : Int32) -> Self
 pub fn Connection::client_is_waiting_for_100_continue(Self) -> Bool
-pub fn Connection::new(Role, max_incomplete_event_size? : Int32) -> Self
 pub fn Connection::next_event(Self) -> NextEvent raise ProtocolError
 pub fn Connection::our_role(Self) -> Role
 pub fn Connection::our_state(Self) -> State
@@ -78,6 +78,7 @@ pub(all) enum Event {
 }
 
 type Headers
+pub fn Headers::Headers(ArrayView[(Bytes, Bytes)]) -> Self raise ProtocolError
 #alias("_[_]")
 pub fn Headers::at(Self, Int32) -> (Bytes, Bytes)
 pub fn Headers::empty() -> Self
@@ -85,7 +86,6 @@ pub fn Headers::get(Self, Int32) -> (Bytes, Bytes)?
 pub fn Headers::is_empty(Self) -> Bool
 pub fn Headers::iter(Self) -> Iter[(Bytes, Bytes)]
 pub fn Headers::length(Self) -> Int32
-pub fn Headers::new(ArrayView[(Bytes, Bytes)]) -> Self raise ProtocolError
 pub fn Headers::raw_items(Self) -> Array[(Bytes, Bytes)]
 pub fn Headers::to_array(Self) -> Array[(Bytes, Bytes)]
 pub impl Eq for Headers

@@ -17,7 +17,7 @@ fn expect_state_error(f : () -> Unit raise ProtocolError) -> Unit raise {
 
 ///|
 test "ConnectionState" {
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
 
   // Basic event-triggered transitions
   assert_eq(cs.states, st(Idle, Idle))
@@ -44,7 +44,7 @@ test "ConnectionState" {
 ///|
 test "ConnectionState keep_alive" {
   // keep_alive = False
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   cs.process_event(Client, Request)
   cs.process_keep_alive_disabled()
   cs.process_event(Client, EndOfMessage)
@@ -59,7 +59,7 @@ test "ConnectionState keep_alive in DONE" {
   // Check that if keep_alive is disabled when the CLIENT is already in DONE,
   // then this is sufficient to immediately trigger the DONE -> MUST_CLOSE
   // transition
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   cs.process_event(Client, Request)
   cs.process_event(Client, EndOfMessage)
   assert_eq(cs.states.client, Done)
@@ -71,7 +71,7 @@ test "ConnectionState keep_alive in DONE" {
 test "ConnectionState switch denied" {
   for switch_type in [SwitchConnect, SwitchUpgrade] {
     for deny_early in [true, false] {
-      let cs = ConnectionState::new()
+      let cs = ConnectionState()
       cs.process_client_switch_proposal(switch_type)
       cs.process_event(Client, Request)
       cs.process_event(Client, Data)
@@ -108,7 +108,7 @@ fn response_type_for_switch(switch_event : SwitchType?) -> EventType {
 ///|
 test "ConnectionState protocol switch accepted" {
   for switch_event in [SwitchUpgrade, SwitchConnect] {
-    let cs = ConnectionState::new()
+    let cs = ConnectionState()
     cs.process_client_switch_proposal(switch_event)
     cs.process_event(Client, Request)
     cs.process_event(Client, Data)
@@ -131,7 +131,7 @@ test "ConnectionState double protocol switch" {
   // CONNECT + Upgrade is legal! Very silly, but legal. So we support it.
   // Because sometimes doing the silly thing is easier than not.
   for server_switch in [None, Some(SwitchUpgrade), Some(SwitchConnect)] {
-    let cs = ConnectionState::new()
+    let cs = ConnectionState()
     cs.process_client_switch_proposal(SwitchUpgrade)
     cs.process_client_switch_proposal(SwitchConnect)
     cs.process_event(Client, Request)
@@ -160,7 +160,7 @@ test "ConnectionState inconsistent protocol switch" {
   ]
   for case in cases {
     let (client_switches, server_switch) = case
-    let cs = ConnectionState::new()
+    let cs = ConnectionState()
     for client_switch in client_switches {
       cs.process_client_switch_proposal(client_switch)
     }
@@ -174,7 +174,7 @@ test "ConnectionState inconsistent protocol switch" {
 ///|
 test "ConnectionState keepalive protocol switch interaction" {
   // keep_alive=False + pending_switch_proposals
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   cs.process_client_switch_proposal(SwitchUpgrade)
   cs.process_event(Client, Request)
   cs.process_keep_alive_disabled()
@@ -192,7 +192,7 @@ test "ConnectionState keepalive protocol switch interaction" {
 
 ///|
 test "ConnectionState reuse" {
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   expect_state_error(() => cs.start_next_cycle())
   cs.process_event(Client, Request)
   cs.process_event(Client, EndOfMessage)
@@ -211,7 +211,7 @@ test "ConnectionState reuse" {
   expect_state_error(() => cs.start_next_cycle())
 
   // One side closed
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   cs.process_event(Client, Request)
   cs.process_event(Client, EndOfMessage)
   cs.process_event(Client, ConnectionClosed)
@@ -220,7 +220,7 @@ test "ConnectionState reuse" {
   expect_state_error(() => cs.start_next_cycle())
 
   // Successful protocol switch
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   cs.process_client_switch_proposal(SwitchUpgrade)
   cs.process_event(Client, Request)
   cs.process_event(Client, EndOfMessage)
@@ -232,7 +232,7 @@ test "ConnectionState reuse" {
   expect_state_error(() => cs.start_next_cycle())
 
   // Failed protocol switch
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   cs.process_client_switch_proposal(SwitchUpgrade)
   cs.process_event(Client, Request)
   cs.process_event(Client, EndOfMessage)
@@ -246,13 +246,13 @@ test "ConnectionState reuse" {
 test "server request is illegal" {
   // There used to be a bug in how we handled the Request special case that
   // made this allowed...
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   expect_state_error(() => cs.process_event(Server, Request))
 }
 
 ///|
 test "error message for illegal transition" {
-  let cs = ConnectionState::new()
+  let cs = ConnectionState()
   try cs.process_event(Client, Data) catch {
     e =>
       inspect(

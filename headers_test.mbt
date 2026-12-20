@@ -2,12 +2,12 @@
 
 ///|
 fn nv(items : Array[(Bytes, Bytes)]) -> Array[(Bytes, Bytes)] raise {
-  @h11.Headers::new(items).to_array()
+  @h11.Headers(items).to_array()
 }
 
 ///|
 fn nv_error(items : Array[(Bytes, Bytes)]) -> @h11.ProtocolError raise {
-  expect_local_error(() => ignore(@h11.Headers::new(items)))
+  expect_local_error(() => ignore(@h11.Headers(items)))
 }
 
 ///|
@@ -75,7 +75,7 @@ test "normalize_and_validate" {
 
 ///|
 test "get/set comma header" {
-  let headers = @h11.Headers::new([
+  let headers = @h11.Headers([
     (b"Connection", b"close"),
     (b"whatever", b"something"),
     (b"connectiON", b"fOo,, , BAR"),
@@ -138,8 +138,8 @@ test "has_100_continue" {
 
 ///|
 test "headers equality ignores raw casing" {
-  let a = @h11.Headers::new([(b"Host", b"a")])
-  let b = @h11.Headers::new([(b"host", b"a")])
+  let a = @h11.Headers([(b"Host", b"a")])
+  let b = @h11.Headers([(b"host", b"a")])
   assert_eq(a, b)
   assert_true(a.raw_items() != b.raw_items())
   debug_inspect(

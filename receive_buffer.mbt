@@ -27,7 +27,7 @@ priv struct ReceiveBuffer {
 }
 
 ///|
-fn ReceiveBuffer::new() -> ReceiveBuffer {
+fn ReceiveBuffer::ReceiveBuffer() -> ReceiveBuffer {
   {
     data: FixedArray::make(0, 0),
     start: 0,

@@ -193,7 +193,7 @@ struct Outcome {
 /// Feed `chunks` (then EOF) to a fresh `role` connection, pulling events
 /// until it pauses, closes, or fails. Returns the raw events.
 fn drive_raw(role : @h11.Role, chunks : Array[Bytes]) -> Outcome raise {
-  let conn = @h11.Connection::new(role)
+  let conn = @h11.Connection(role)
   if role is Client {
     // A client must have sent a request before it can read a response.
     ignore(
@@ -327,7 +327,7 @@ test "property: requests round trip through any fragmentation" {
   @qc.quick_check(
     @qc.forall(gen_req_case(), (c : ReqCase) => {
       check(() => {
-        let client = @h11.Connection::new(Client)
+        let client = @h11.Connection(Client)
         let wire = @buffer.Buffer()
         let sent = c.events()
         for e in sent {
@@ -412,7 +412,7 @@ fn RespCase::run(self : RespCase) -> Unit raise {
   let version = if self.client_http10 { b"1.0" } else { b"1.1" }
   let meth = if self.head_request { b"HEAD" } else { b"GET" }
   // The server reads the request...
-  let server = @h11.Connection::new(Server)
+  let server = @h11.Connection(Server)
   server.receive_data(
     meth + b" / HTTP/" + version + b"\r\nHost: example.com\r\n\r\n",
   )
@@ -446,7 +446,7 @@ fn RespCase::run(self : RespCase) -> Unit raise {
     assert_eq(server.our_state(), MustClose)
   }
   // A client receives it (we replay the handshake on a client connection).
-  let client = @h11.Connection::new(Client)
+  let client = @h11.Connection(Client)
   ignore(
     client.send(
       Request(
@@ -557,7 +557,7 @@ fn gen_wire_input(role : @h11.Role) -> @quickcheck.Generator[Bytes] {
   let valid = match role {
     Server =>
       gen_req_case().map(c => {
-        let client = @h11.Connection::new(Client)
+        let client = @h11.Connection(Client)
         let wire = @buffer.Buffer()
         for e in (try! c.events()) {
           wire.write_bytesview(try! client.send(e).unwrap())
@@ -667,7 +667,7 @@ test "property: Content-Length and Transfer-Encoding normalization" {
       let (n, raw, chunked) = t
       check(() => {
         let d = @utf8.encode(n.to_string())
-        let headers = @h11.Headers::new(raw)
+        let headers = @h11.Headers(raw)
         // Exactly one, deduplicated, content-length entry survives...
         let cls = headers
           .iter()
@@ -685,11 +685,11 @@ test "property: Content-Length and Transfer-Encoding normalization" {
           []
         }
         assert_eq(tes, expected_te)
-        assert_eq(@h11.Headers::new(headers.raw_items()), headers)
+        assert_eq(@h11.Headers(headers.raw_items()), headers)
         // A second, different length always conflicts.
         let other = @utf8.encode((n + 1).to_string())
         let conflict = try
-          @h11.Headers::new(raw + [(b"Content-Length", other)])
+          @h11.Headers(raw + [(b"Content-Length", other)])
         catch {
           @h11.LocalProtocolError(msg, ..) => msg
           e => raise e
@@ -699,7 +699,7 @@ test "property: Content-Length and Transfer-Encoding normalization" {
         assert_eq(conflict, "conflicting Content-Length headers")
         // The framing recorded in the headers is the one actually used:
         // exactly n body bytes go through, chunked if T-E is present.
-        let client = @h11.Connection::new(Client)
+        let client = @h11.Connection(Client)
         let req_headers = headers.raw_items() + [(b"Host", b"x")]
         let body = Bytes::make(n, b'z')
         let wire = client
@@ -751,8 +751,8 @@ test "property: header normalization is idempotent" {
       raw : Array[(Bytes, Bytes)],
     ) => {
       check(() => {
-        let h = @h11.Headers::new(raw)
-        let again = @h11.Headers::new(h.raw_items())
+        let h = @h11.Headers(raw)
+        let again = @h11.Headers(h.raw_items())
         assert_eq(h, again)
         assert_eq(h.raw_items(), again.raw_items())
         for item in h {
@@ -774,7 +774,7 @@ test "property: chunked bodies keep exact chunk boundaries under any fragmentati
       (t : (Array[Bytes], Array[Int32])) => {
         let (chunks, splits) = t
         check(() => {
-          let client = @h11.Connection::new(Client)
+          let client = @h11.Connection(Client)
           let wire = @buffer.Buffer()
           wire.write_bytesview(
             client

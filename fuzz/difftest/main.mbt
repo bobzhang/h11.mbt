@@ -209,7 +209,7 @@ fn run_case(
   chunks : Array[Bytes],
   out : Array[String],
 ) -> Unit {
-  let conn = @h11.Connection::new(role)
+  let conn = @h11.Connection(role)
   if role is Client {
     ignore(send_all(conn, try! client_script(variant), out))
   }

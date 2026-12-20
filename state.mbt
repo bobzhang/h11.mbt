@@ -182,7 +182,7 @@ priv struct ConnectionState {
 }
 
 ///|
-fn ConnectionState::new() -> ConnectionState {
+fn ConnectionState::ConnectionState() -> ConnectionState {
   {
     keep_alive: true,
     pending_switch_proposals: [],

@@ -24,7 +24,7 @@ fn expect_runtime_error(f : () -> Unit raise, loc~ : SourceLoc) -> Unit raise {
 test "Connection basics and content length" {
   // Python: `Connection("CLIENT")` raises ValueError. Not applicable here:
   // the role is a typed enum, so an invalid role cannot be constructed.
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   assert_eq(p.conn(Client).our_role(), Client)
   assert_eq(p.conn(Client).their_role(), Server)
   assert_eq(p.conn(Server).our_role(), Server)
@@ -78,7 +78,7 @@ test "Connection basics and content length" {
 
 ///|
 test "chunked" {
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, [
     req(b"GET", b"/", [
       (b"Host", b"example.com"),
@@ -107,7 +107,7 @@ test "chunked" {
 
 ///|
 test "chunk boundaries" {
-  let conn = @h11.Connection::new(Server)
+  let conn = @h11.Connection(Server)
   let request = b"POST / HTTP/1.1\r\n" +
     b"Host: example.com\r\n" +
     b"Transfer-Encoding: chunked\r\n" +
@@ -156,7 +156,7 @@ test "chunk boundaries" {
 
 ///|
 test "client talking to http10 server" {
-  let c = @h11.Connection::new(Client)
+  let c = @h11.Connection(Client)
   c.send(req(b"GET", b"/", [(b"Host", b"example.com")])) |> ignore
   c.send(eom()) |> ignore
   assert_eq(c.our_state(), Done)
@@ -173,7 +173,7 @@ test "client talking to http10 server" {
 
 ///|
 test "server talking to http10 client" {
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   // No content-length, so no body
   // NB: no host header
   assert_eq(receive_and_get(c, b"GET / HTTP/1.0\r\n\r\n"), [
@@ -190,7 +190,7 @@ test "server talking to http10 client" {
   assert_eq(c.send(eom()), Some(b""))
   assert_eq(c.our_state(), MustClose)
   // Check that it works if they do send Content-Length
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   // NB: no host header
   assert_eq(
     receive_and_get(c, b"POST / HTTP/1.0\r\nContent-Length: 10\r\n\r\n1"),
@@ -218,7 +218,7 @@ test "automatic transfer encoding in response" {
     [(b"Transfer-Encoding", b"chunked"), (b"Content-Length", b"100")],
   ]
   for user_headers in cases {
-    let p = ConnectionPair::new()
+    let p = ConnectionPair()
     p.send(Client, [req(b"GET", b"/", [(b"Host", b"example.com")]), eom()])
     |> ignore
     // When speaking to HTTP/1.1 client, all of the above cases get
@@ -229,7 +229,7 @@ test "automatic transfer encoding in response" {
     |> ignore
     // When speaking to HTTP/1.0 client, all of the above cases get
     // normalized to no-framing-headers
-    let c = @h11.Connection::new(Server)
+    let c = @h11.Connection(Server)
     receive_and_get(c, b"GET / HTTP/1.0\r\n\r\n") |> ignore
     assert_eq(
       c.send(resp(200, user_headers)),
@@ -241,7 +241,7 @@ test "automatic transfer encoding in response" {
 
 ///|
 test "automagic connection close handling" {
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   // If the user explicitly sets Connection: close, then we notice and
   // respect it
   p.send(Client, [
@@ -268,7 +268,7 @@ test "automagic connection close handling" {
 
 ///|
 fn setup_100_continue() -> ConnectionPair raise {
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, [
     req(b"GET", b"/", [
       (b"Host", b"example.com"),
@@ -313,7 +313,7 @@ test "100 continue" {
 ///|
 test "max incomplete event size countermeasure" {
   // Infinitely long headers are definitely not okay
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   c.receive_data(b"GET / HTTP/1.0\r\nEndless: ")
   assert_eq(c.next_event(), NeedData)
   expect_remote_error(() => {
@@ -327,7 +327,7 @@ test "max incomplete event size countermeasure" {
   |> ignore
   // Checking that the same header is accepted / rejected depending on the
   // max_incomplete_event_size setting:
-  let c = @h11.Connection::new(Server, max_incomplete_event_size=5000)
+  let c = @h11.Connection(Server, max_incomplete_event_size=5000)
   c.receive_data(b"GET / HTTP/1.0\r\nBig: ")
   c.receive_data(Bytes::make(4000, b'a'))
   c.receive_data(b"\r\n\r\n")
@@ -335,13 +335,13 @@ test "max incomplete event size countermeasure" {
     req(b"GET", b"/", [(b"big", Bytes::make(4000, b'a'))], http_version=b"1.0"),
     eom(),
   ])
-  let c = @h11.Connection::new(Server, max_incomplete_event_size=4000)
+  let c = @h11.Connection(Server, max_incomplete_event_size=4000)
   c.receive_data(b"GET / HTTP/1.0\r\nBig: ")
   c.receive_data(Bytes::make(4000, b'a'))
   expect_remote_error(() => c.next_event() |> ignore) |> ignore
   // Temporarily exceeding the size limit is fine, as long as its done with
   // complete events:
-  let c = @h11.Connection::new(Server, max_incomplete_event_size=5000)
+  let c = @h11.Connection(Server, max_incomplete_event_size=5000)
   c.receive_data(b"GET / HTTP/1.0\r\nContent-Length: 10000")
   c.receive_data(b"\r\n\r\n" + Bytes::make(10000, b'a'))
   assert_eq(get_all_events(c), [
@@ -349,7 +349,7 @@ test "max incomplete event size countermeasure" {
     data(Bytes::make(10000, b'a')),
     eom(),
   ])
-  let c = @h11.Connection::new(Server, max_incomplete_event_size=100)
+  let c = @h11.Connection(Server, max_incomplete_event_size=100)
   // Two pipelined requests to create a way-too-big receive buffer... but
   // it's fine because we're not checking
   c.receive_data(
@@ -376,7 +376,7 @@ test "max incomplete event size countermeasure" {
 
 ///|
 test "reuse simple" {
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, [req(b"GET", b"/", [(b"Host", b"a")]), eom()]) |> ignore
   p.send(Server, [resp(200, [(b"transfer-encoding", b"chunked")]), eom()])
   |> ignore
@@ -392,7 +392,7 @@ test "reuse simple" {
 ///|
 test "pipelining" {
   // Client doesn't support pipelining, so we have to do this by hand
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   assert_eq(c.next_event(), NeedData)
   // 3 requests all bunched up
   c.receive_data(
@@ -449,7 +449,7 @@ test "pipelining" {
 
 ///|
 fn setup_protocol_switch(request : @h11.Event) -> ConnectionPair raise {
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, [request]) |> ignore
   // No switch-related state change stuff yet; the client has to
   // finish the request before that kicks in
@@ -581,7 +581,7 @@ fn setup_close_simple(
   who_shot_first : @h11.Role,
   who_shot_second : @h11.Role,
 ) -> ConnectionPair raise {
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(who_shot_first, [ConnectionClosed]) |> ignore
   for conn in p.conns() {
     assert_eq(conn.states()[who_shot_first], Closed)
@@ -628,27 +628,27 @@ test "close different states" {
   let req_events = [req(b"GET", b"/foo", [(b"Host", b"a")]), eom()]
   let resp_events = [resp(200, [(b"transfer-encoding", b"chunked")]), eom()]
   // Client before request
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, [ConnectionClosed]) |> ignore
   for conn in p.conns() {
     assert_eq(conn.states(), states(Closed, MustClose))
   }
   // Client after request
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, req_events) |> ignore
   p.send(Client, [ConnectionClosed]) |> ignore
   for conn in p.conns() {
     assert_eq(conn.states(), states(Closed, SendResponse))
   }
   // Server after request -> not allowed
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, req_events) |> ignore
   expect_local_error(() => p.conn(Server).send(ConnectionClosed) |> ignore)
   |> ignore
   p.conn(Client).receive_data(b"")
   expect_remote_error(() => p.conn(Client).next_event() |> ignore) |> ignore
   // Server after response
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, req_events) |> ignore
   p.send(Server, resp_events) |> ignore
   p.send(Server, [ConnectionClosed]) |> ignore
@@ -656,7 +656,7 @@ test "close different states" {
     assert_eq(conn.states(), states(MustClose, Closed))
   }
   // Both after closing (ConnectionClosed() is idempotent)
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, req_events) |> ignore
   p.send(Server, resp_events) |> ignore
   p.send(Client, [ConnectionClosed]) |> ignore
@@ -664,7 +664,7 @@ test "close different states" {
   p.send(Client, [ConnectionClosed]) |> ignore
   p.send(Server, [ConnectionClosed]) |> ignore
   // In the middle of sending -> not allowed
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Client, [
     req(b"GET", b"/", [(b"Host", b"a"), (b"Content-Length", b"10")]),
   ])
@@ -679,7 +679,7 @@ test "close different states" {
 /// Receive several requests and then client shuts down their side of the
 /// connection; we can respond to each
 test "pipelined close" {
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   // 2 requests then a close
   c.receive_data(
     b"GET /1 HTTP/1.1\r\nHost: a.com\r\nContent-Length: 5\r\n\r\n" +
@@ -721,7 +721,7 @@ fn setup_sendfile(
   http_version : Bytes,
   placeholder : Bytes,
 ) -> (@h11.Connection, Array[Bytes]?) raise {
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   receive_and_get(c, b"GET / HTTP/" + http_version + b"\r\nHost: a\r\n\r\n")
   |> ignore
   let headers = []
@@ -769,7 +769,7 @@ test "sendfile" {
 
 ///|
 fn errors_conn(role : @h11.Role) -> @h11.Connection raise {
-  let c = @h11.Connection::new(role)
+  let c = @h11.Connection(role)
   if role is Server {
     // Put it into the state where it *could* send a response...
     receive_and_get(c, b"GET / HTTP/1.0\r\n\r\n") |> ignore
@@ -782,7 +782,7 @@ fn errors_conn(role : @h11.Role) -> @h11.Connection raise {
 test "errors" {
   // After a receive error, you can't receive
   for role in [@h11.Role::Client, Server] {
-    let c = @h11.Connection::new(role)
+    let c = @h11.Connection(role)
     c.receive_data(b"gibberish\r\n\r\n")
     expect_remote_error(() => c.next_event() |> ignore) |> ignore
     // Now any attempt to receive continues to raise
@@ -838,14 +838,14 @@ test "errors" {
 test "idle receive nothing" {
   // At one point this incorrectly raised an error
   for role in [@h11.Role::Client, Server] {
-    let c = @h11.Connection::new(role)
+    let c = @h11.Connection(role)
     assert_eq(c.next_event(), NeedData)
   }
 }
 
 ///|
 test "connection drop" {
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   c.receive_data(b"GET /")
   assert_eq(c.next_event(), NeedData)
   c.receive_data(b"")
@@ -856,14 +856,14 @@ test "connection drop" {
 test "408 request timeout" {
   // Should be able to send this spontaneously as a server without seeing
   // anything from client
-  let p = ConnectionPair::new()
+  let p = ConnectionPair()
   p.send(Server, [resp(408, [(b"connection", b"close")])]) |> ignore
 }
 
 ///|
 /// This used to raise IndexError
 test "empty request" {
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   c.receive_data(b"\r\n")
   expect_remote_error(() => c.next_event() |> ignore) |> ignore
 }
@@ -871,7 +871,7 @@ test "empty request" {
 ///|
 /// This used to raise IndexError
 test "empty response" {
-  let c = @h11.Connection::new(Client)
+  let c = @h11.Connection(Client)
   c.send(req(b"GET", b"/", [(b"Host", b"a")])) |> ignore
   c.receive_data(b"\r\n")
   expect_remote_error(() => c.next_event() |> ignore) |> ignore
@@ -883,7 +883,7 @@ test "early detection of invalid request" {
     data in [
       b"\x00", b"\x20", b"\x16\x03\x01\x00\xa5", // Typical start of a TLS Client Hello
     ] {
-    let c = @h11.Connection::new(Server)
+    let c = @h11.Connection(Server)
     // Early detection should occur before even receiving a `\r\n`
     c.receive_data(data)
     expect_remote_error(() => c.next_event() |> ignore) |> ignore
@@ -896,7 +896,7 @@ test "early detection of invalid response" {
     data in [
       b"\x00", b"\x20", b"\x16\x03\x03\x00\x31", // Typical start of a TLS Server Hello
     ] {
-    let c = @h11.Connection::new(Client)
+    let c = @h11.Connection(Client)
     // Early detection should occur before even receiving a `\r\n`
     c.receive_data(data)
     expect_remote_error(() => c.next_event() |> ignore) |> ignore
@@ -908,7 +908,7 @@ fn setup_head_framing(
   meth : Bytes,
   http_version : Bytes,
 ) -> @h11.Connection raise {
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   c.receive_data(
     meth + b" / HTTP/" + http_version + b"\r\n" + b"Host: example.com\r\n\r\n",
   )
@@ -952,7 +952,7 @@ test "HEAD framing headers" {
 
 ///|
 test "special exceptions for lost connection in message body" {
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   c.receive_data(
     b"POST / HTTP/1.1\r\n" +
     b"Host: example.com\r\n" +
@@ -966,7 +966,7 @@ test "special exceptions for lost connection in message body" {
   let err = expect_remote_error(() => c.next_event() |> ignore)
   assert_true(err.to_string().contains("received 5 bytes"))
   assert_true(err.to_string().contains("expected 100"))
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   c.receive_data(
     b"POST / HTTP/1.1\r\n" +
     b"Host: example.com\r\n" +

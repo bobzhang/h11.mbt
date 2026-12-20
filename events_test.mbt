@@ -202,7 +202,7 @@ test "LocalProtocolError" {
 test "local errors are reraised as remote errors with the same hint" {
   // Python's test_LocalProtocolError checks _reraise_as_remote_protocol_error;
   // in MoonBit that conversion happens inside Connection::next_event.
-  let c = @h11.Connection::new(Server)
+  let c = @h11.Connection(Server)
   c.receive_data(
     b"GET / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip\r\n\r\n",
   )

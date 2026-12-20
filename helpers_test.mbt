@@ -36,11 +36,8 @@ struct ConnectionPair {
 }
 
 ///|
-fn ConnectionPair::new() -> ConnectionPair {
-  {
-    client: @h11.Connection::new(Client),
-    server: @h11.Connection::new(Server),
-  }
+fn ConnectionPair::ConnectionPair() -> ConnectionPair {
+  { client: @h11.Connection(Client), server: @h11.Connection(Server), }
 }
 
 ///|
